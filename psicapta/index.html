@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PsiCapta — Captação Inteligente de Pacientes</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;}
+.gradient{background:linear-gradient(135deg,#7c3aed 0%,#4f46e5 100%);}
+.card{background:white;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.05);}
+.fade{animation:fade .3s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.btn{border-radius:10px;padding:10px 20px;font-weight:600;cursor:pointer;transition:all .2s;border:none;font-size:14px;}
+.btn-primary{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:white;}
+.btn-primary:hover{opacity:.85;transform:translateY(-1px);}
+.btn-ghost{background:transparent;border:2px solid #7c3aed;color:#7c3aed;}
+.btn-ghost:hover{background:#f5f3ff;}
+.nav-link{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:all .2s;color:#64748b;font-weight:500;font-size:14px;}
+.nav-link.active{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:white;}
+.nav-link:not(.active):hover{background:#f5f3ff;color:#7c3aed;}
+.check-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:8px;cursor:pointer;transition:all .2s;}
+.check-item.done{background:#f0fdf4;border-color:#86efac;}
+.check-box{width:24px;height:24px;border:2px solid #cbd5e1;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;}
+.check-box.done{background:#22c55e;border-color:#22c55e;color:white;}
+input,select,textarea{border:1.5px solid #e2e8f0;border-radius:8px;padding:9px 12px;width:100%;font-size:14px;outline:none;transition:border-color .2s;background:white;font-family:inherit;}
+input:focus,select:focus,textarea:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.1);}
+.tag{display:inline-flex;align-items:center;padding:4px 12px;border-radius:9999px;font-size:12px;font-weight:600;cursor:pointer;margin:3px;transition:all .2s;}
+.tag-d{background:#f5f3ff;color:#7c3aed;border:1.5px solid #ddd6fe;}
+.tag-s{background:#7c3aed;color:white;border:1.5px solid #7c3aed;}
+.metric{border:1px solid #e2e8f0;border-radius:12px;padding:16px;text-align:center;}
+.tip-card{background:linear-gradient(135deg,#fdf4ff,#f5f3ff);border:1px solid #ddd6fe;border-radius:12px;padding:16px;}
+.sidebar{width:240px;background:white;border-right:1px solid #e2e8f0;display:flex;flex-direction:column;padding:24px 16px;gap:4px;position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:40;}
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #e2e8f0;z-index:50;padding:8px 0;}
+.mobile-nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;cursor:pointer;color:#94a3b8;font-size:10px;flex:1;}
+.mobile-nav-item.active{color:#7c3aed;}
+@media(max-width:768px){.sidebar{display:none;}.mobile-nav{display:flex!important;}main{margin-left:0!important;padding:16px!important;padding-bottom:90px!important;}}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:#ddd6fe;border-radius:3px;}
+</style>
+</head>
+<body class="bg-slate-50">
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useCallback}=React;
+
+const ESPECIALIDADES=['Ansiedade','Depressão','Relacionamentos','Autoestima','Trauma / TEPT','TDAH','Terapia de Casal','Luto','Fobias','Saúde Mental'];
+
+const COPIES={
+'Ansiedade':{
+feed:[
+'Você acorda já sentindo aquele aperto no peito?\n\nA ansiedade não precisa definir o seu dia. Como psicóloga especializada, ofereço um espaço seguro e acolhedor para você aprender a gerenciar seus pensamentos e viver com mais leveza.\n\n💜 Primeira sessão com valor especial\n📍 Atendimento presencial e online\n\n👉 Agende pelo link na bio ou mande uma mensagem no WhatsApp',
+'A ansiedade mente. Ela diz que o pior vai acontecer, que você não vai dar conta, que não tem saída.\n\nA terapia te ensina a questionar essas mentiras.\n\nSe você está cansado(a) de lutar contra seus próprios pensamentos, talvez seja a hora de pedir ajuda. Esse é o ato mais corajoso que você pode fazer hoje.\n\n💬 Mande “QUERO COMEÇAR” para agendar uma conversa sem compromisso',
+'3 sinais de que a ansiedade está passando dos limites:\n✅ Dificuldade para dormir por causa dos pensamentos\n✅ Evitar situações por medo do que pode acontecer\n✅ Irritabilidade e tensão constantes\n\nSe você se identificou, a terapia pode transformar sua relação com a ansiedade.\n\n📲 Link na bio para agendar'
+],
+stories:[
+'Você sente isso? → Coração acelerado → Pensamentos em loop → Medo constante → Isso tem nome: ANSIEDADE → E tem solução → Posso te ajudar 💜 → Link na bio',
+'Ansiedade não é fraqueza → É um sinal que seu sistema nervoso precisa de apoio → A terapia ajuda → Manda “OI” aqui mesmo'
+],
+search:[
+'Psicóloga ansiedade [cidade] | Sessão online ou presencial | Agende',
+'Terapia para ansiedade | Atendimento humanizado | Valores acessíveis',
+'Tratamento psicológico ansiedade | CRP ativo | 1ª sessão especial'
+]
+},
+'Depressão':{
+feed:[
+'A depressão não é preguiça. Não é frescura. Não é falta de fé ou de força de vontade.\n\nÉ uma condição de saúde mental que merece cuidado, atenção e tratamento profissional.\n\nSe você está se sentindo vazio(a), sem motivação, sem esperança — você merece apoio.\n\n💜 Atendimento psicológico especializado\nPresencial e online\n📲 Agende pelo link na bio',
+'Quando a tristeza vai além da tristeza...\n\nPerde o prazer nas coisas que antes amava\nAcorda cansado mesmo depois de dormir\nSente que está no piloto automático\n\nEsses podem ser sinais de depressão. É importante falar com um profissional.\n\nEstou aqui para te ouvir. 💜'
+],
+stories:[
+'Depressão não é escolha → É uma doença → E tem tratamento → A terapia pode te ajudar → Dá o primeiro passo → Me manda uma mensagem 💜'
+],
+search:[
+'Psicóloga depressão [cidade] | Tratamento humanizado | Online e presencial',
+'Terapia para depressão | Atendimento psicológico | Agende sua consulta'
+]
+},
+'Relacionamentos':{
+feed:[
+'Você sente que repete sempre os mesmos padrões nos seus relacionamentos?\n\nA terapia te ajuda a entender de onde vêm esses padrões e como transformá-los.\n\n💜 Consulta individual e terapia de casal\n📲 Saiba mais: link na bio',
+'Relacionamentos saudáveis se constroem. Não nascem prontos.\n\nA terapia te ensina a:\n✅ Comunicar suas necessidades\n✅ Estabelecer limites\n✅ Identificar padrões que te prejudicam\n✅ Construir relações mais leves e verdadeiras\n\nVamos trabalhar isso juntos(as)?'
+],
+stories:[
+'Você se perde nos relacionamentos? → Coloca os outros primeiro → Tem medo de ser abandonado(a) → Isso pode mudar → A terapia te ajuda a se encontrar → Link na bio 💜'
+],
+search:[
+'Terapia relacionamentos [cidade] | Psicóloga especializada | Presencial e online'
+]
+},
+'Autoestima':{
+feed:[
+'Você vive se comparando com os outros e sempre sai perdendo?\n\nA autoestima é construída — e pode ser reconstruída.\n\nNa terapia, trabalhamos juntos os padrões de pensamento que te sabotam.\n\n💜 Mande “QUERO COMEÇAR” para saber mais'
+],
+stories:[
+'Autoestima baixa não é destino → É um padrão que pode mudar → A terapia mostra como → Você merece se gostar → Link na bio 💜'
+],
+search:[
+'Psicóloga autoestima [cidade] | Terapia autoconhecimento | Consulta online'
+]
+},
+'Trauma / TEPT':{
+feed:[
+'O trauma não fica no passado — ele mora no corpo.\n\nReações exageradas, pesadelos, evitar lugares... esses podem ser sinais de trauma não processado.\n\nCom apoio profissional especializado, é possível reprocessar essas memórias.\n\n💜 Atendimento seguro e sigiloso\n📲 Link na bio para agendar'
+],
+stories:[
+'Trauma não é fraqueza → É uma resposta do seu sistema nervoso → E pode ser tratado → Com apoio profissional → Você pode se curar → Manda mensagem 💜'
+],
+search:[
+'Psicóloga trauma TEPT [cidade] | Terapia especializada | Atendimento seguro'
+]
+},
+'TDAH':{
+feed:[
+'Sempre foi “disperso(a)”, “desmotivado(a)”, “inteligente mas poderia mais”?\n\nO TDAH é muito mais do que dificuldade de concentração. Com as estratégias certas, você pode transformar seu potencial.\n\n💜 Atendimento especializado | Link na bio'
+],
+stories:[
+'TDAH no adulto → Difícil de identificar → Mas muito real → Procrastinação → Impulsividade → Tem estratégias que ajudam → Posso te acompanhar → Link na bio'
+],
+search:[
+'Psicóloga TDAH adulto [cidade] | Avaliação psicológica | Acompanhamento especializado'
+]
+},
+'Terapia de Casal':{
+feed:[
+'Vocês amam um ao outro, mas a comunicação travou?\n\nA terapia de casal não é um sinal de fracasso — é um ato de amor pelo relacionamento.\n\nTrabalho com casais que querem:\n💬 Melhorar a comunicação\n🔄 Superar crises e conflitos\n❤️ Reconectar e fortalecer o vínculo\n\n📲 Sessões presenciais e online | Link na bio'
+],
+stories:[
+'Quando foi a última vez que vocês realmente se ouviram? → A terapia de casal pode mudar isso → Não é sobre quem tem razão → É sobre vocês dois → Link na bio 💜'
+],
+search:[
+'Terapia de casal [cidade] | Psicóloga especializada | Presencial e online'
+]
+},
+'Luto':{
+feed:[
+'O luto não tem prazo. Não tem jeito certo de sentir.\n\nMas quando ele paralisa, quando parece que a vida não faz mais sentido, ter apoio profissional faz toda a diferença.\n\n💜 Atendimento humanizado para quem está passando por perdas\n📲 Link na bio'
+],
+stories:[
+'Luto é amor sem lugar para ir → E é diferente para cada pessoa → Você não precisa passar por isso sozinho(a) → Posso te acompanhar → Link na bio 💜'
+],
+search:[
+'Psicóloga luto [cidade] | Suporte emocional | Atendimento presencial e online'
+]
+},
+'Fobias':{
+feed:[
+'Você evita elevadores, avião, animais, aglomerações... e isso está limitando sua vida?\n\nAs fobias são muito comuns e, com o tratamento adequado, podem ser superadas.\n\n💜 Tratamento baseado em evidências | Link na bio para agendar'
+],
+stories:[
+'Sua fobia está limitando sua vida? → Ela pode ser tratada → Com técnicas eficazes → Posso te ajudar → Link na bio'
+],
+search:[
+'Psicóloga fobias [cidade] | Tratamento TCC | Atendimento especializado'
+]
+},
+'Saúde Mental':{
+feed:[
+'Cuidar da saúde mental não é luxo. É necessidade.\n\nAssim como você vai ao médico quando o corpo pede socorro, a mente também merece atenção e cuidado profissional.\n\nSe você está sobrecarregado(a), perdendo o prazer nas coisas, sentindo que não está bem — esse é o momento de buscar apoio.\n\n💜 Psicóloga com atendimento humanizado\nPresencial e online | Link na bio',
+'A terapia não é só para quem está em crise.\n\nÉ também para:\n🌱 Quem quer se conhecer melhor\n🎯 Quem quer evoluir pessoal e profissionalmente\n💪 Quem quer desenvolver mais resiliência\n💬 Quem quer melhorar seus relacionamentos\n\nQue tal investir em você?'
+],
+stories:[
+'Terapia não é fraqueza → É inteligência emocional → Quem cuida da mente → Cuida de tudo → Vamos começar? → Link na bio 💜'
+],
+search:[
+'Psicóloga [cidade] | Atendimento humanizado | Saúde mental | Agende online',
+'Consulta psicológica [cidade] | Valores acessíveis | 1ª sessão especial'
+]
+}
+};
+
+const CHECKLIST=[
+{id:1,text:'Registrar no CRP e obter número de inscrição',cat:'Jurídico'},
+{id:2,text:'Criar perfil profissional no Instagram (@psicologa.nome)',cat:'Digital'},
+{id:3,text:'Cadastrar no Google Meu Negócio (gratuito)',cat:'Digital'},
+{id:4,text:'Criar conta no WhatsApp Business',cat:'Digital'},
+{id:5,text:'Configurar link na bio (Linktree ou similar)',cat:'Digital'},
+{id:6,text:'Definir nicho e especialidade principal',cat:'Estratégia'},
+{id:7,text:'Criar conta no Meta Business Suite',cat:'Tráfego Pago'},
+{id:8,text:'Publicar as primeiras 9 fotos no feed (grade inicial)',cat:'Conteúdo'},
+{id:9,text:'Criar cartão de visitas digital (Canva)',cat:'Identidade'},
+{id:10,text:'Cadastrar no Doctoralia ou similar',cat:'Digital'},
+{id:11,text:'Definir valor da sessão (individual, casal, online)',cat:'Estratégia'},
+{id:12,text:'Criar primeira campanha no Meta Ads (R$5-15/dia)',cat:'Tráfego Pago'},
+{id:13,text:'Pedir indicações para amigos e família',cat:'Estratégia'},
+{id:14,text:'Fazer parceria com médico de família ou clínica',cat:'Estratégia'},
+{id:15,text:'Responder todos os leads em até 2 horas',cat:'Conversão'},
+];
+
+const TIPS=[
+'Comece com R$10-15/dia no Meta Ads e aumente apenas quando os resultados aparecerem.',
+'Poste nos Stories pelo menos 5x por semana — é o formato com maior alcance orgânico.',
+'Responda TODAS as mensagens em até 2 horas. Velocidade de resposta aumenta conversão em 3x.',
+'Use depoimentos anônimos (com autorização) para criar prova social.',
+'Faça Lives quinzenais — gera autoridade e alcance orgânico gratuito.',
+'Adicione palavras-chave na bio: “Psicóloga | Ansiedade | CRP XX/XXXXX”.',
+'Crie um e-book gratuito para capturar e-mails de potenciais pacientes.',
+'Parcerias com nutricionista e médico geram indicações de qualidade.',
+'Invista em uma foto de perfil profissional — é seu cartão de visitas digital.',
+'O Google Meu Negócio é gratuito e aparece nas buscas locais — cadastre-se!',
+'Segmente anúncios para 25-45 anos a 15km do seu consultório.',
+'Peça reviews no Google para pacientes satisfeitos — aumenta credibilidade.',
+];
+
+const CALENDAR=[
+{day:1,type:'educativo',text:'O que é ansiedade? Desmistificando'},
+{day:2,type:'pessoal',text:'Por que escolhi a psicologia'},
+{day:3,type:'dica',text:'3 técnicas de respiração para momentos de crise'},
+{day:4,type:'cta',text:'Vagas abertas para novas sessões'},
+{day:5,type:'educativo',text:'Diferença entre tristeza e depressão'},
+{day:6,type:'reflexao',text:'Frase motivacional sobre saúde mental'},
+{day:7,type:'reels',text:'Reels: mitos sobre terapia'},
+{day:8,type:'educativo',text:'O que acontece na primeira sessão?'},
+{day:9,type:'dica',text:'Como identificar pensamentos automáticos negativos'},
+{day:10,type:'pessoal',text:'Minha abordagem terapêutica'},
+{day:11,type:'cta',text:'Atendimento online: como funciona?'},
+{day:12,type:'educativo',text:'Limites saudáveis: por que é difícil dizer não'},
+{day:13,type:'dica',text:'Rotina matinal para ansiedade'},
+{day:14,type:'reels',text:'Reels: sinais que você precisa de terapia'},
+{day:15,type:'cta',text:'Consulta de apresentação especial'},
+{day:16,type:'educativo',text:'TDAH em adultos: o que poucos falam'},
+{day:17,type:'dica',text:'Como melhorar a qualidade do sono'},
+{day:18,type:'reflexao',text:'Frase sobre autoconhecimento'},
+{day:19,type:'educativo',text:'Síndrome do impostor: você conhece?'},
+{day:20,type:'pessoal',text:'Bastidores: um dia de psicóloga'},
+{day:21,type:'reels',text:'Reels: coisas que pacientes dizem antes da terapia'},
+{day:22,type:'dica',text:'3 hábitos que prejudicam sua saúde mental'},
+{day:23,type:'educativo',text:'Trauma e como ele afeta o corpo'},
+{day:24,type:'cta',text:'Lembrete: cuidar de si não é egoísmo'},
+{day:25,type:'dica',text:'Como escolher um bom psicólogo?'},
+{day:26,type:'reflexao',text:'Frase sobre saúde mental'},
+{day:27,type:'educativo',text:'Relacionamento com a família: onde a terapia ajuda'},
+{day:28,type:'reels',text:'Reels: o que muda depois da terapia'},
+{day:29,type:'pessoal',text:'Agradecimento e conexão com a audiência'},
+{day:30,type:'cta',text:'Encerramento do mês + vagas para o próximo'},
+];
+
+const TC={
+educativo:{bg:'#dbeafe',text:'#1d4ed8',label:'Educativo'},
+pessoal:{bg:'#fce7f3',text:'#be185d',label:'Pessoal'},
+dica:{bg:'#dcfce7',text:'#15803d',label:'Dica'},
+cta:{bg:'#fed7aa',text:'#c2410c',label:'CTA'},
+reflexao:{bg:'#f3e8ff',text:'#7c3aed',label:'Reflexão'},
+reels:{bg:'#fef3c7',text:'#b45309',label:'Reels'},
+};
+
+const SCRIPTS={
+primeiro_contato:{title:'Primeiro Contato',icon:'👋',desc:'Quando alguém envia mensagem pela primeira vez',txt:'Olá, [Nome]! 😊\n\nFico muito feliz que você entrou em contato. Me chamo [Seu Nome] e sou psicóloga (CRP XX/XXXXX).\n\nPara que eu possa te atender da melhor forma, me conta um pouquinho:\n\n• O que te motivou a buscar acompanhamento psicológico agora?\n• Você tem preferência por atendimento presencial ou online?\n\nSem pressa para responder — estou aqui para te ouvir. 💜'},
+objecao_preco:{title:'Objeção de Preço',icon:'💰',desc:'Quando o lead diz que está caro',txt:'Entendo completamente, [Nome]. O investimento em saúde mental é uma decisão importante.\n\nPensando em facilitar o acesso, ofereço algumas opções:\n\n• Pacotes de sessões com desconto progressivo\n• Opções de parcelamento\n• Sessão de apresentação com valor reduzido\n\nO importante é que você possa cuidar de você. Qual opção faria mais sentido para você agora?'},
+objecao_tempo:{title:'Objeção de Tempo',icon:'⏰',desc:'Quando o lead diz que não tem tempo',txt:'Entendo, [Nome]! A vida moderna realmente é corrida.\n\nO atendimento online foi feito justamente pensando em pessoas como você — sem deslocamento, sem trânsito, do conforto de onde você estiver.\n\nAs sessões são de 50 minutos uma vez por semana. Muitos dos meus pacientes encaixam antes do trabalho, na hora do almoço ou após o expediente.\n\nVocê prefere manhã, tarde ou noite? Posso verificar a disponibilidade. 😊'},
+follow_up:{title:'Follow-up',icon:'🔄',desc:'Para leads que pararam de responder',txt:'Oi, [Nome]! Tudo bem? 😊\n\nVocê entrou em contato [X dias] atrás e queria verificar se ainda tem interesse em agendar uma conversa.\n\nSei que dar o primeiro passo é o mais difícil — e isso é completamente natural.\n\nSe tiver qualquer dúvida sobre como funciona, valores ou abordagem, estou à disposição. Sem compromisso algum. 💜'},
+confirmacao:{title:'Confirmação de Sessão',icon:'✅',desc:'Confirmação 24h antes da sessão',txt:'Olá, [Nome]!\n\nSua sessão está confirmada para [dia] às [hora]. 🗓️\n\n📍 [Endereço / ou: Vou te enviar o link de acesso 30 minutos antes]\n\nLembretes:\n• Reserve um ambiente tranquilo e privado\n• Use fones de ouvido se possível\n• Tenha água por perto\n\nQualquer dúvida, me chame aqui. Até [dia]! 💜'},
+};
+
+function Sidebar({active,set}){
+const nav=[
+{id:'dashboard',label:'Início',icon:'🏠'},
+{id:'meta',label:'Meta Ads',icon:'📢'},
+{id:'google',label:'Google Ads',icon:'🔍'},
+{id:'copies',label:'Gerador de Copies',icon:'✍️'},
+{id:'budget',label:'Planejador de Orçamento',icon:'💰'},
+{id:'calendar',label:'Calendário Editorial',icon:'📅'},
+{id:'persona',label:'Persona do Paciente',icon:'👤'},
+{id:'roi',label:'Calculadora de ROI',icon:'📊'},
+{id:'scripts',label:'Scripts de Conversão',icon:'💬'},
+];
+return(
+<aside className="sidebar">
+<div style={{marginBottom:24,paddingLeft:8}}>
+<div style={{fontSize:22,fontWeight:800,background:'linear-gradient(135deg,#7c3aed,#4f46e5)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}}>PsiCapta</div>
+<div style={{fontSize:12,color:'#94a3b8',marginTop:2}}>Captação Inteligente de Pacientes</div>
+</div>
+{nav.map(n=>(
+<div key={n.id} className={`nav-link${active===n.id?' active':''}`} onClick={()=>set(n.id)}>
+<span>{n.icon}</span><span>{n.label}</span>
+</div>
+))}
+<div style={{marginTop:'auto',paddingTop:16,borderTop:'1px solid #e2e8f0',fontSize:11,color:'#94a3b8',paddingLeft:8,marginTop:32}}>
+<div style={{fontWeight:600}}>PsiCapta v1.0</div>
+<div>Para psicólogos recém-formados</div>
+</div>
+</aside>
+);
+}
+
+function MobileNav({active,set}){
+const nav=[
+{id:'dashboard',icon:'🏠',label:'Início'},
+{id:'meta',icon:'📢',label:'Meta Ads'},
+{id:'copies',icon:'✍️',label:'Copies'},
+{id:'budget',icon:'💰',label:'Orçamento'},
+{id:'scripts',icon:'💬',label:'Scripts'},
+];
+return(
+<div className="mobile-nav">
+{nav.map(n=>(
+<div key={n.id} className={`mobile-nav-item${active===n.id?' active':''}`} onClick={()=>set(n.id)}>
+<span style={{fontSize:22}}>{n.icon}</span>
+<span>{n.label}</span>
+</div>
+))}
+</div>
+);
+}
+
+function Dashboard(){
+const [done,setDone]=useState(()=>{
+try{return JSON.parse(localStorage.getItem('psicap_check')||'[]');}catch{return[];}
+});
+const toggle=id=>{
+const next=done.includes(id)?done.filter(x=>x!==id):[...done,id];
+setDone(next);localStorage.setItem('psicap_check',JSON.stringify(next));
+};
+const pct=Math.round((done.length/CHECKLIST.length)*100);
+const tip=TIPS[new Date().getDate()%TIPS.length];
+return(
+<div className="fade" style={{display:'flex',flexDirection:'column',gap:20}}>
+<div className="gradient" style={{borderRadius:16,padding:'24px 28px',color:'white'}}>
+<div style={{fontSize:24,fontWeight:800}}>Bem-vinda ao PsiCapta 💜</div>
+<div style={{opacity:.85,marginTop:6,fontSize:14}}>Sua central de captação de pacientes — inteligente, prático e feito para quem está começando.</div>
+<div style={{marginTop:16,background:'rgba(255,255,255,.15)',borderRadius:10,padding:'14px 16px'}}>
+<div style={{display:'flex',justifyContent:'space-between',marginBottom:8,fontSize:13}}><span>Progresso de setup</span><span style={{fontWeight:700}}>{pct}%</span></div>
+<div style={{height:8,borderRadius:4,background:'rgba(255,255,255,.25)'}}><div style={{height:'100%',borderRadius:4,background:'white',width:pct+'%',transition:'width .6s'}}/></div>
+<div style={{fontSize:12,marginTop:6,opacity:.8}}>{done.length}/{CHECKLIST.length} itens concluídos</div>
+</div>
+</div>
+<div className="tip-card">
+<div style={{fontWeight:700,marginBottom:6}}>💡 Dica do dia</div>
+<div style={{fontSize:14,color:'#4c1d95'}}>{tip}</div>
+</div>
+<div className="card" style={{padding:20}}>
+<div style={{fontWeight:700,fontSize:16,marginBottom:4}}>🚀 Checklist de Início</div>
+<div style={{fontSize:13,color:'#64748b',marginBottom:16}}>Complete estas etapas para construir sua presença digital</div>
+{CHECKLIST.map(item=>(
+<div key={item.id} className={`check-item${done.includes(item.id)?' done':''}`} onClick={()=>toggle(item.id)}>
+<div className={`check-box${done.includes(item.id)?' done':''}`}>{done.includes(item.id)&&<span style={{fontSize:14,fontWeight:700}}>✓</span>}</div>
+<div style={{flex:1}}>
+<div style={{fontSize:14,fontWeight:500,color:done.includes(item.id)?'#15803d':'#1e293b'}}>{item.text}</div>
+<span style={{fontSize:11,background:'#f1f5f9',color:'#64748b',padding:'1px 8px',borderRadius:9999}}>{item.cat}</span>
+</div>
+</div>
+))}
+</div>
+</div>
+);
+}
+
+function MetaAds(){
+const [step,setStep]=useState(0);
+const steps=[
+{title:'Crie sua conta no Meta Business Suite',content:(
+<div>
+<p style={{marginBottom:12,fontSize:14,color:'#475569'}}>O Meta Business Suite é a central de controle dos seus anúncios no Facebook e Instagram.</p>
+<div style={{background:'#faf5ff',border:'1px solid #ddd6fe',borderRadius:10,padding:16,marginBottom:12}}>
+<div style={{fontWeight:700,marginBottom:8}}>Passo a passo:</div>
+<ol style={{paddingLeft:20,fontSize:14,lineHeight:2.2,color:'#374151'}}>
+<li>Acesse <strong>business.facebook.com</strong></li>
+<li>Clique em “Criar conta”</li>
+<li>Adicione seu perfil do Instagram profissional</li>
+<li>Crie uma Página do Facebook (se ainda não tiver)</li>
+<li>Configure o método de pagamento (cartão de crédito recomendado)</li>
+<li>Ative a autenticação em dois fatores</li>
+</ol>
+</div>
+<div style={{background:'#fef9c3',border:'1px solid #fde047',borderRadius:10,padding:12,fontSize:13,color:'#713f12'}}>
+⚠️ <strong>Importante:</strong> Use um e-mail profissional e nunca compartilhe acesso de administrador com terceiros.
+</div>
+</div>
+)},
+{title:'Defina o objetivo da campanha',content:(
+<div>
+<p style={{marginBottom:12,fontSize:14,color:'#475569'}}>O objetivo determina para quem o Meta vai mostrar seu anúncio e o que vai otimizar.</p>
+{[
+{obj:'Reconhecimento de marca',icon:'👁️',desc:'Para quem está começando e quer se tornar conhecida na região.',budget:'R$5-10/dia',best:false},
+{obj:'Tráfego',icon:'👆',desc:'Para levar pessoas ao seu site ou link do WhatsApp.',budget:'R$10-20/dia',best:false},
+{obj:'Leads',icon:'🎯',desc:'O Meta coleta nome, e-mail e telefone diretamente pelo anúncio. Ótimo para captar contatos.',budget:'R$15-30/dia',best:true},
+{obj:'Mensagens',icon:'💬',desc:'Direciona direto para o WhatsApp. Ideal para quem responde rápido.',budget:'R$10-20/dia',best:true},
+].map(o=>(
+<div key={o.obj} style={{border:`1.5px solid ${o.best?'#7c3aed':'#e2e8f0'}`,borderRadius:10,padding:14,marginBottom:8,background:o.best?'#faf5ff':'white'}}>
+<div style={{display:'flex',alignItems:'center',gap:8,marginBottom:6}}>
+<span style={{fontSize:22}}>{o.icon}</span>
+<span style={{fontWeight:700,fontSize:15}}>{o.obj}</span>
+{o.best&&<span style={{background:'#7c3aed',color:'white',fontSize:11,padding:'2px 8px',borderRadius:9999,fontWeight:700}}>RECOMENDADO</span>}
+</div>
+<div style={{fontSize:13,color:'#475569',marginBottom:6}}>{o.desc}</div>
+<div style={{fontSize:12,color:'#7c3aed',fontWeight:700}}>Orçamento sugerido: {o.budget}</div>
+</div>
+))}
+</div>
+)},
+{title:'Configure o público-alvo',content:(
+<div>
+<p style={{marginBottom:12,fontSize:14,color:'#475569'}}>A segmentação correta é o que faz um anúncio de R$10/dia converter melhor que um de R$100/dia mal segmentado.</p>
+<div style={{background:'#faf5ff',border:'1px solid #ddd6fe',borderRadius:10,padding:16,marginBottom:12}}>
+<div style={{fontWeight:700,marginBottom:8}}>Segmentação base:</div>
+<ul style={{paddingLeft:20,fontSize:14,lineHeight:2.2,color:'#374151'}}>
+<li><strong>Localização:</strong> Sua cidade + raio de 10-15km (presencial) ou Brasil todo (online)</li>
+<li><strong>Idade:</strong> 25-45 anos (maior poder aquisitivo para terapia)</li>
+<li><strong>Gênero:</strong> Todos (mulheres buscam terapia 2x mais)</li>
+<li><strong>Idioma:</strong> Português</li>
+</ul>
+</div>
+<div style={{background:'#faf5ff',border:'1px solid #ddd6fe',borderRadius:10,padding:16,marginBottom:12}}>
+<div style={{fontWeight:700,marginBottom:8}}>Interesses que funcionam (adicione 3-5):</div>
+<div>{'Saúde mental,Bem-estar,Psicologia,Meditação,Autoajuda,Ansiedade,Desenvolvimento pessoal,Mindfulness'.split(',').map(t=>(<span key={t} className="tag tag-d">{t}</span>))}</div>
+</div>
+<div style={{background:'#f0fdf4',border:'1px solid #86efac',borderRadius:10,padding:12,fontSize:13,color:'#15803d'}}>
+✅ <strong>Dica de ouro:</strong> Comece sem interesses (público amplo) e deixe o algoritmo otimizar. Em 7 dias você terá dados reais.
+</div>
+</div>
+)},
+{title:'Escolha o formato do anúncio',content:(
+<div>
+{[
+{fmt:'Imagem única',icon:'🖼️',desc:'Simples, barato e eficaz. Use uma foto profissional sua com texto breve.',dica:'Fundo neutro, roupa profissional, sorriso natural.'},
+{fmt:'Vídeo curto (15-30s)',icon:'🎬',desc:'Maior engajamento. Grave uma dica rápida ou apresentação.',dica:'Sempre adicione legendas — 85% assiste sem som.'},
+{fmt:'Carrossel',icon:'🎠',desc:'Ideal para conteúdo educativo. Ex: “5 sinais de ansiedade”.',dica:'Primeiro slide deve parar o scroll — use uma pergunta forte.'},
+{fmt:'Stories',icon:'📱',desc:'Alta visibilidade, custo baixo. Use formato vertical com CTA claro.',dica:'Adicione botão “Enviar mensagem” ou “Saiba mais”.'},
+].map(f=>(
+<div key={f.fmt} style={{border:'1px solid #e2e8f0',borderRadius:10,padding:14,marginBottom:8}}>
+<div style={{fontWeight:700,marginBottom:4,fontSize:15}}>{f.icon} {f.fmt}</div>
+<div style={{fontSize:13,color:'#475569',marginBottom:8}}>{f.desc}</div>
+<div style={{fontSize:12,background:'#f5f3ff',color:'#7c3aed',padding:'4px 12px',borderRadius:6,display:'inline-block',fontWeight:600}}>💡 {f.dica}</div>
+</div>
+))}
+</div>
+)},
+{title:'Orçamento, publicação e métricas',content:(
+<div>
+<div style={{background:'#faf5ff',border:'1px solid #ddd6fe',borderRadius:10,padding:16,marginBottom:12}}>
+<div style={{fontWeight:700,marginBottom:12}}>Orçamentos recomendados:</div>
+<table style={{width:'100%',fontSize:13,borderCollapse:'collapse'}}>
+<thead><tr style={{background:'#ede9fe'}}>
+<th style={{padding:'8px 10px',textAlign:'left',borderRadius:'8px 0 0 0'}}>Orçamento</th>
+<th style={{padding:'8px 10px',textAlign:'left'}}>Alcance/mês</th>
+<th style={{padding:'8px 10px',textAlign:'left',borderRadius:'0 8px 0 0'}}>Leads/mês</th>
+</tr></thead>
+<tbody>
+{[['R$5/dia (R$150/mês)','800–1.500 pessoas','3–8 leads'],['R$10/dia (R$300/mês)','1.500–3.000 pessoas','8–18 leads'],['R$15/dia (R$450/mês)','2.500–5.000 pessoas','15–30 leads'],['R$30/dia (R$900/mês)','5.000–10.000 pessoas','30–60 leads']].map(([b,a,l])=>(
+<tr key={b} style={{borderBottom:'1px solid #f1f5f9'}}>
+<td style={{padding:'10px',fontWeight:600,color:'#7c3aed'}}>{b}</td>
+<td style={{padding:'10px',color:'#475569'}}>{a}</td>
+<td style={{padding:'10px',fontWeight:700,color:'#15803d'}}>{l}</td>
+</tr>
+))}
+</tbody>
+</table>
+</div>
+<div style={{background:'#faf5ff',border:'1px solid #ddd6fe',borderRadius:10,padding:16}}>
+<div style={{fontWeight:700,marginBottom:8}}>Métricas para acompanhar semanalmente:</div>
+<ul style={{paddingLeft:20,fontSize:14,lineHeight:2.2,color:'#374151'}}>
+<li><strong>CPM</strong> (custo por mil impressões): ideal abaixo de R$20</li>
+<li><strong>CTR</strong> (taxa de cliques): ideal acima de 1%</li>
+<li><strong>CPL</strong> (custo por lead): ideal abaixo de R$30</li>
+<li><strong>Taxa de conversão</strong> (leads → sessão): ideal acima de 20%</li>
+</ul>
+</div>
+</div>
+)},
+];
+return(
+<div className="fade">
+<div style={{fontWeight:800,fontSize:20,marginBottom:4}}>📢 Meta Ads para Psicólogos</div>
+<div style={{color:'#64748b',fontSize:14,marginBottom:20}}>Guia completo para criar campanhas que convertem</div>
+<div style={{display:'flex',gap:8,marginBottom:24,flexWrap:'wrap'}}>
+{steps.map((s,i)=>(
+<div key={i} onClick={()=>setStep(i)} style={{display:'flex',alignItems:'center',gap:6,padding:'7px 14px',borderRadius:9999,cursor:'pointer',background:step===i?'linear-gradient(135deg,#7c3aed,#4f46e5)':'#f1f5f9',color:step===i?'white':'#475569',fontWeight:600,fontSize:13,transition:'all .2s'}}>
+<span style={{background:step===i?'rgba(255,255,255,.2)':'#ddd6fe',color:step===i?'white':'#7c3aed',width:22,height:22,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:800}}>{i+1}</span>
+Etapa {i+1}
+</div>
+))}
+</div>
+<div className="card" style={{padding:24}}>
+<div style={{fontWeight:700,fontSize:17,marginBottom:16,display:'flex',alignItems:'center',gap:12}}>
+<span style={{background:'linear-gradient(135deg,#7c3aed,#4f46e5)',color:'white',width:30,height:30,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,fontWeight:800,flexShrink:0}}>{step+1}</span>
+{steps[step].title}
+</div>
+{steps[step].content}
+<div style={{display:'flex',gap:12,marginTop:20}}>
+{step>0&&<button className="btn btn-ghost" onClick={()=>setStep(step-1)}>← Anterior</button>}
+{step<steps.length-1&&<button className="btn btn-primary" onClick={()=>setStep(step+1)}>Próxima etapa →</button>}
+{step===steps.length-1&&<div style={{background:'#f0fdf4',border:'1px solid #86efac',borderRadius:10,padding:'10px 18px',fontWeight:700,color:'#15803d'}}>🎉 Guia Meta Ads concluído!</div>}
+</div>
+</div>
+</div>
+);
+}
+
+function GoogleAds(){
+return(
+<div className="fade">
+<div style={{fontWeight:800,fontSize:20,marginBottom:4}}>🔍 Google Ads para Psicólogos</div>
+<div style={{color:'#64748b',fontSize:14,marginBottom:20}}>Apareça quando as pessoas já estão buscando ajuda</div>
+<div style={{background:'linear-gradient(135deg,#4285f4,#34a853)',borderRadius:16,padding:'20px 24px',color:'white',marginBottom:20}}>
+<div style={{fontWeight:700,fontSize:16,marginBottom:6}}>Por que Google Ads?</div>
+<div style={{fontSize:14,opacity:.9}}>No Google, as pessoas JÁ ESTÃO buscando um psicólogo. A intenção de compra é muito maior do que nas redes sociais. Menor custo por sessão agendada.</div>
+</div>
+<div className="card" style={{padding:20,marginBottom:16}}>
+<div style={{fontWeight:700,marginBottom:16}}>🔑 Palavras-chave recomendadas</div>
+{[
+{grupo:'Alta intenção (prioridade)',palavras:['psicóloga [cidade]','psicólogo online','terapia psicológica [cidade]','consulta psicológica perto de mim','agendar sessão psicóloga'],cpc:'R$2–8'},
+{grupo:'Por problema',palavras:['psicóloga para ansiedade','terapia para depressão','terapia para relacionamentos','psicóloga para autoestima','terapia para TDAH adulto'],cpc:'R$1,50–5'},
+{grupo:'Informacional (remarketing)',palavras:['como escolher um psicólogo','quanto custa terapia','psicóloga online funciona','diferença psicólogo psiquiatra'],cpc:'R$0,80–3'},
+].map(g=>(
+<div key={g.grupo} style={{border:'1px solid #e2e8f0',borderRadius:10,padding:14,marginBottom:10}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+<span style={{fontWeight:700,fontSize:14}}>{g.grupo}</span>
+<span style={{fontSize:12,background:'#dbeafe',color:'#1d4ed8',padding:'2px 8px',borderRadius:9999,fontWeight:600}}>CPC médio: {g.cpc}</span>
+</div>
+<div>{g.palavras.map(p=><span key={p} className="tag tag-d">{p}</span>)}</div>
+</div>
+))}
+</div>
+<div className="card" style={{padding:20,marginBottom:16}}>
+<div style={{fontWeight:700,marginBottom:16}}>📝 Estrutura de anúncio ideal</div>
+<div style={{border:'2px solid #4285f4',borderRadius:10,padding:16,background:'#f8faff',marginBottom:16}}>
+<div style={{fontSize:11,color:'#4285f4',fontWeight:700,marginBottom:4}}>Anúncio • Patrocinado</div>
+<div style={{color:'#1a0dab',fontWeight:700,fontSize:16,marginBottom:4}}>Psicóloga em [Cidade] | Agende Sua Consulta</div>
+<div style={{color:'#006621',fontSize:13,marginBottom:8}}>www.seusite.com.br/agendar</div>
+<div style={{fontSize:13,color:'#444'}}>Psicóloga especializada em ansiedade e depressão. Atendimento presencial e online. Primeira sessão com valor especial. CRP ativo.</div>
+</div>
+<ul style={{fontSize:13,color:'#475569',paddingLeft:20,lineHeight:2.2}}>
+<li>Inclua CRP no texto (passa confiança)</li>
+<li>Mencione “online” para ampliar o alcance</li>
+<li>Use extensões de chamada (telefone aparece no mobile)</li>
+<li>Adicione extensão de local se tiver consultório</li>
+<li>Teste 2-3 versões diferentes do anúncio</li>
+</ul>
+</div>
+<div className="card" style={{padding:20}}>
+<div style={{fontWeight:700,marginBottom:12}}>💰 Distribuição ideal do orçamento</div>
+{[
+{label:'Meta Ads (Instagram/Facebook)',pct:60,color:'#7c3aed'},
+{label:'Google Ads (busca)',pct:30,color:'#4285f4'},
+{label:'Google Ads (display/remarketing)',pct:10,color:'#34a853'},
+].map(b=>(
+<div key={b.label} style={{marginBottom:14}}>
+<div style={{display:'flex',justifyContent:'space-between',marginBottom:6,fontSize:13}}>
+<span style={{fontWeight:500}}>{b.label}</span><span style={{fontWeight:800,color:b.color}}>{b.pct}%</span>
+</div>
+<div style={{height:10,background:'#f1f5f9',borderRadius:5}}><div style={{height:'100%',width:b.pct+'%',background:b.color,borderRadius:5}}/></div>
+</div>
+))}
+</div>
+</div>
+);
+}
+
+function CopiesGenerator(){
+const [esp,setEsp]=useState('Ansiedade');
+const [fmt,setFmt]=useState('feed');
+const [copied,setCopied]=useState(null);
+const copy=(text,i)=>{
+navigator.clipboard.writeText(text).then(()=>{setCopied(i);setTimeout(()=>setCopied(null),2000);});
+};
+const list=(COPIES[esp]||{})[fmt]||[];
+return(
+<div className="fade">
+<div style={{fontWeight:800,fontSize:20,marginBottom:4}}>✍️ Gerador de Copies</div>
+<div style={{color:'#64748b',fontSize:14,marginBottom:20}}>Copies prontos e personalizáveis para seus anúncios</div>
+<div className="card" style={{padding:20,marginBottom:16}}>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16,marginBottom:12}}>
+<div>
+<label style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:6,display:'block'}}>Especialidade / Tema</label>
+<select value={esp} onChange={e=>setEsp(e.target.value)}>{ESPECIALIDADES.map(e=><option key={e}>{e}</option>)}</select>
+</div>
+<div>
+<label style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:6,display:'block'}}>Formato</label>
+<select value={fmt} onChange={e=>setFmt(e.target.value)}>
+<option value="feed">Feed (Instagram/Facebook)</option>
+<option value="stories">Stories</option>
+<option value="search">Google Ads (texto)</option>
+</select>
+</div>
+</div>
+<div style={{background:'#fef9ff',border:'1px solid #ddd6fe',borderRadius:10,padding:12,fontSize:13,color:'#6d28d9'}}>
+💡 Substitua <strong>[cidade]</strong>, <strong>[Seu Nome]</strong> e <strong>[CRP]</strong> com suas informações antes de publicar.
+</div>
+</div>
+{list.length>0?list.map((txt,i)=>(
+<div key={i} className="card" style={{padding:20,marginBottom:12}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+<span style={{fontWeight:700,fontSize:14}}>Opção {i+1}</span>
+<button className="btn btn-ghost" style={{padding:'6px 14px',fontSize:13}} onClick={()=>copy(txt,i)}>
+{copied===i?'✅ Copiado!':'📋 Copiar'}
+</button>
+</div>
+<div style={{background:'#faf5ff',border:'1px solid #ede9fe',borderRadius:10,padding:16,fontSize:13,lineHeight:1.8,color:'#1e293b',whiteSpace:'pre-line'}}>{txt}</div>
+</div>
+)):(
+<div className="card" style={{padding:40,textAlign:'center',color:'#94a3b8'}}>
+<div style={{fontSize:40,marginBottom:8}}>📝</div>
+<div>Selecione especialidade e formato para ver os copies</div>
+</div>
+)}
+<div className="card" style={{padding:20,marginTop:8}}>
+<div style={{fontWeight:700,marginBottom:12}}>📌 Dicas para adaptar os copies</div>
+<ul style={{fontSize:13,color:'#475569',paddingLeft:20,lineHeight:2.2}}>
+<li>Adicione <strong>emojis com moderação</strong> — 2-3 por post</li>
+<li>Termine sempre com um <strong>CTA claro</strong>: “Link na bio”, “Manda mensagem” etc.</li>
+<li>Para Stories, <strong>quebre em slides</strong> — cada slide tem uma ideia</li>
+<li>Teste <strong>2 versões diferentes</strong> do mesmo anúncio por 7 dias</li>
+<li>Copies curtos funcionam melhor em Stories e paid; longos no feed orgânico</li>
+</ul>
+</div>
+</div>
+);
+}
+
+function BudgetPlanner(){
+const [total,setTotal]=useState(300);
+const meta=Math.round(total*.6);
+const google=Math.round(total*.3);
+const tools=Math.round(total*.1);
+const mLeads=Math.round(meta/25);
+const gLeads=Math.round(google/30);
+const leads=mLeads+gLeads;
+const patients=Math.round(leads*.25);
+return(
+<div className="fade">
+<div style={{fontWeight:800,fontSize:20,marginBottom:4}}>💰 Planejador de Orçamento</div>
+<div style={{color:'#64748b',fontSize:14,marginBottom:20}}>Saiba exatamente onde investir cada real</div>
+<div className="card" style={{padding:20,marginBottom:16}}>
+<label style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:6,display:'block'}}>Orçamento mensal disponível para marketing (R$)</label>
+<input type="number" value={total} min={50} max={5000} onChange={e=>setTotal(Math.max(50,+e.target.value))}/>
+<input type="range" min={50} max={2000} value={total} onChange={e=>setTotal(+e.target.value)} style={{width:'100%',marginTop:12,accentColor:'#7c3aed'}}/>
+<div style={{display:'flex',justifyContent:'space-between',fontSize:12,color:'#94a3b8',marginTop:4}}><span>R$50 (mínimo)</span><span>R$2.000</span></div>
+</div>
+<div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:12,marginBottom:16}}>
+{[
+{label:'Meta Ads',val:'R$'+meta,sub:'60% do orçamento',color:'#7c3aed',icon:'📢'},
+{label:'Google Ads',val:'R$'+google,sub:'30% do orçamento',color:'#4285f4',icon:'🔍'},
+{label:'Ferramentas',val:'R$'+tools,sub:'10% do orçamento',color:'#0ea5e9',icon:'🛠️'},
+].map(c=>(
+<div key={c.label} className="metric" style={{borderColor:c.color+'44'}}>
+<div style={{fontSize:22}}>{c.icon}</div>
+<div style={{fontWeight:800,fontSize:20,color:c.color,marginTop:4}}>{c.val}</div>
+<div style={{fontWeight:600,fontSize:13,marginTop:2}}>{c.label}</div>
+<div style={{fontSize:11,color:'#94a3b8'}}>{c.sub}</div>
+</div>
+))}
+</div>
+<div className="card" style={{padding:20,marginBottom:16}}>
+<div style={{fontWeight:700,marginBottom:16}}>📊 Projeção mensal</div>
+{[
+{label:'Leads via Meta Ads',val:mLeads,icon:'📢',color:'#7c3aed',sub:'CPL médio R$25'},
+{label:'Leads via Google Ads',val:gLeads,icon:'🔍',color:'#4285f4',sub:'CPL médio R$30'},
+{label:'Total de leads',val:leads,icon:'🎯',color:'#059669',sub:'contatos qualificados'},
+{label:'Novos pacientes',val:patients,icon:'👤',color:'#d97706',sub:'taxa de conversão 25%'},
+].map(m=>(
+<div key={m.label} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 0',borderBottom:'1px solid #f1f5f9'}}>
+<div>
+<div style={{fontWeight:600,fontSize:14}}>{m.icon} {m.label}</div>
+<div style={{fontSize:12,color:'#94a3b8'}}>{m.sub}</div>
+</div>
+<div style={{fontWeight:800,fontSize:24,color:m.color}}>{m.val}</div>
+</div>
+))}
+</div>
+<div className="card" style={{padding:20}}>
+<div style={{fontWeight:700,marginBottom:12}}>🛠️ Ferramentas recomendadas (R${tools}/mês)</div>
+<ul style={{fontSize:13,color:'#475569',paddingLeft:20,lineHeight:2.2}}>
+<li><strong>Canva Pro</strong> — R$54/mês (arte para anúncios)</li>
+<li><strong>Later / Buffer</strong> — R$25-50/mês (agendamento de posts)</li>
+<li><strong>Linktree</strong> — Gratuito no plano básico</li>
+<li><strong>Notion</strong> — Gratuito (organização de leads e conteúdo)</li>
+<li>Alternativamente: <strong>Meta Business Suite</strong> é totalmente gratuito</li>
+</ul>
+</div>
+</div>
+);
+}
+
+function ContentCalendar(){
+const [done,setDone]=useState([]);
+const toggle=d=>setDone(p=>p.includes(d)?p.filter(x=>x!==d):[...p,d]);
+return(
+<div className="fade">
+<div style={{fontWeight:800,fontSize:20,marginBottom:4}}>📅 Calendário Editorial — 30 dias</div>
+<div style={{color:'#64748b',fontSize:14,marginBottom:16}}>Plano completo de conteúdo para um mês</div>
+<div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:20}}>
+{Object.entries(TC).map(([k,v])=>(<span key={k} style={{background:v.bg,color:v.text,padding:'3px 12px',borderRadius:9999,fontSize:12,fontWeight:700}}>{v.label}</span>))}
+</div>
+<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(130px,1fr))',gap:8}}>
+{CALENDAR.map(item=>{
+const tc=TC[item.type];
+const isDone=done.includes(item.day);
+return(
+<div key={item.day} onClick={()=>toggle(item.day)} style={{border:`1.5px solid ${isDone?'#86efac':tc.bg}`,borderRadius:10,padding:10,background:isDone?'#f0fdf4':tc.bg,cursor:'pointer',transition:'all .2s',opacity:isDone?.65:1}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
+<span style={{fontWeight:800,fontSize:12,color:'#374151'}}>Dia {item.day}</span>
+{isDone&&<span style={{color:'#22c55e',fontWeight:800,fontSize:13}}>✓</span>}
+</div>
+<span style={{fontSize:10,fontWeight:700,color:tc.text,background:'white',padding:'1px 6px',borderRadius:9999}}>{tc.label}</span>
+<div style={{fontSize:11,color:'#374151',marginTop:6,lineHeight:1.4}}>{item.text}</div>
+</div>
+);
+})}
+</div>
+<div style={{marginTop:16,textAlign:'center',fontSize:13,color:'#94a3b8'}}>Clique em um dia para marcar como publicado ✓</div>
+</div>
+);
+}
+
+function Persona(){
+const [form,setForm]=useState({nome:'',idade:'25-35',genero:'Feminino',problema:'Ansiedade',plataforma:'Instagram',horario:'Noite'});
+const [show,setShow]=useState(false);
+const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+return(
+<div className="fade">
+<div style={{fontWeight:800,fontSize:20,marginBottom:4}}>👤 Persona do Paciente Ideal</div>
+<div style={{color:'#64748b',fontSize:14,marginBottom:20}}>Conheça seu público para criar campanhas mais certeiras</div>
+<div className="card" style={{padding:24,marginBottom:16}}>
+<div style={{fontWeight:700,marginBottom:16}}>Defina sua persona</div>
+<div style={{display:'grid',gap:16}}>
+<div>
+<label style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:6,display:'block'}}>Nome da persona</label>
+<input placeholder="Ex: Ana, 30 anos, ansiosa, mãe" value={form.nome} onChange={e=>set('nome',e.target.value)}/>
+</div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}}>
+<div>
+<label style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:6,display:'block'}}>Faixa etária</label>
+<select value={form.idade} onChange={e=>set('idade',e.target.value)}>
+{['18-25','25-35','35-45','45-55','55+'].map(v=><option key={v}>{v}</option>)}
+</select>
+</div>
+<div>
+<label style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:6,display:'block'}}>Gênero predominante</label>
+<select value={form.genero} onChange={e=>set('genero',e.target.value)}>
+{['Feminino','Masculino','Todos'].map(v=><option key={v}>{v}</option>)}
+</select>
+</div>
+</div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:16}}>
+<div>
+<label style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:6,display:'block'}}>Principal problema</label>
+<select value={form.problema} onChange={e=>set('problema',e.target.value)}>{ESPECIALIDADES.map(v=><option key={v}>{v}</option>)}</select>
+</div>
+<div>
+<label style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:6,display:'block'}}>Plataforma favorita</label>
+<select value={form.plataforma} onChange={e=>set('plataforma',e.target.value)}>
+{['Instagram','TikTok','Facebook','Google','WhatsApp'].map(v=><option key={v}>{v}</option>)}
+</select>
+</div>
+<div>
+<label style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:6,display:'block'}}>Horário de acesso</label>
+<select value={form.horario} onChange={e=>set('horario',e.target.value)}>
+{['Manhã','Tarde','Noite','Madrugada'].map(v=><option key={v}>{v}</option>)}
+</select>
+</div>
+</div>
+<button className="btn btn-primary" onClick={()=>setShow(true)}>Gerar recomendações de campanha →</button>
+</div>
+</div>
+{show&&(
+<div className="card fade" style={{padding:24}}>
+<div style={{fontWeight:700,fontSize:16,marginBottom:16}}>🎯 Recomendações para “{form.nome||'sua persona'}”</div>
+{[
+{title:'Segmentação no Meta Ads',items:[`Idade: ${form.idade} anos`,`Gênero: ${form.genero}`,`Interesses: ${form.problema}, Saúde mental, Bem-estar`,`Horário dos anúncios: ${form.horario}`]},
+{title:'Tom de voz recomendado',items:[form.genero==='Feminino'?'Acolhedor, empático, gentil':'Direto, prático, sem estigma','Use linguagem informal mas profissional','Valide a experiência antes de oferecer solução',`Mencione “${form.problema}” no primeiro parágrafo`]},
+{title:'Melhor formato de conteúdo',items:[form.plataforma==='Instagram'?'Reels curtos (15-30s) + Carrossel educativo':'Posts longos + lives',form.plataforma==='TikTok'?'Vídeos de tendência + duetos educativos':'Posts de imagem + Stories',`Publique nos horários de ${form.horario} para maximizar alcance`]},
+].map(s=>(
+<div key={s.title} style={{marginBottom:16}}>
+<div style={{fontWeight:700,color:'#7c3aed',marginBottom:8,fontSize:14}}>{s.title}</div>
+{s.items.map(item=>(<div key={item} style={{display:'flex',gap:8,marginBottom:6,fontSize:13}}><span style={{color:'#7c3aed',flexShrink:0}}>→</span><span>{item}</span></div>))}
+</div>
+))}
+</div>
+)}
+</div>
+);
+}
+
+function ROICalc(){
+const [inv,setInv]=useState(300);
+const [price,setPrice]=useState(120);
+const [conv,setConv]=useState(20);
+const [sess,setSess]=useState(4);
+const leads=Math.round(inv/27);
+const patients=Math.round(leads*(conv/100));
+const rev=patients*price*sess;
+const roi=Math.round(((rev-inv)/inv)*100);
+const S=({label,val,set,min,max,pre='R$',suf=''})=>(
+<div style={{marginBottom:18}}>
+<div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}>
+<label style={{fontSize:13,fontWeight:600,color:'#374151'}}>{label}</label>
+<span style={{fontWeight:800,color:'#7c3aed'}}>{pre}{val}{suf}</span>
+</div>
+<input type="range" min={min} max={max} value={val} onChange={e=>set(+e.target.value)} style={{width:'100%',accentColor:'#7c3aed'}}/>
+</div>
+);
+return(
+<div className="fade">
+<div style={{fontWeight:800,fontSize:20,marginBottom:4}}>📊 Calculadora de ROI</div>
+<div style={{color:'#64748b',fontSize:14,marginBottom:20}}>Calcule o retorno esperado das suas campanhas</div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}}>
+<div className="card" style={{padding:20}}>
+<div style={{fontWeight:700,marginBottom:16}}>Parâmetros</div>
+<S label="Investimento mensal" val={inv} set={setInv} min={100} max={2000}/>
+<S label="Valor da sessão" val={price} set={setPrice} min={60} max={500}/>
+<S label="Taxa de conversão" val={conv} set={setConv} min={5} max={60} pre="" suf="%"/>
+<S label="Sessões por paciente/mês" val={sess} set={setSess} min={1} max={12} pre="" suf=" sessões"/>
+</div>
+<div style={{display:'flex',flexDirection:'column',gap:12}}>
+{[
+{label:'Leads gerados',val:leads,icon:'🎯',color:'#7c3aed',sub:'estimativa mensal'},
+{label:'Novos pacientes',val:patients,icon:'👤',color:'#0ea5e9',sub:'convertidos'},
+{label:'Receita gerada',val:'R$'+rev.toLocaleString('pt-BR'),icon:'💸',color:'#059669',sub:'no mês'},
+{label:'ROI',val:roi+'%',icon:'📈',color:roi>0?'#059669':'#dc2626',sub:roi>0?'retorno positivo':'negativo'},
+].map(m=>(
+<div key={m.label} className="metric" style={{borderColor:m.color+'44'}}>
+<div style={{fontSize:24}}>{m.icon}</div>
+<div style={{fontWeight:800,fontSize:22,color:m.color,marginTop:4}}>{m.val}</div>
+<div style={{fontWeight:600,fontSize:13,marginTop:2}}>{m.label}</div>
+<div style={{fontSize:11,color:'#94a3b8'}}>{m.sub}</div>
+</div>
+))}
+</div>
+</div>
+<div className="card" style={{padding:20,marginTop:16}}>
+<div style={{fontWeight:700,marginBottom:12}}>🧲 Como interpretar os resultados</div>
+<ul style={{fontSize:13,color:'#475569',paddingLeft:20,lineHeight:2.2}}>
+<li><strong>CPL médio de R$27</strong> é uma referência conservadora para o Brasil</li>
+<li>O ROI real varia muito com nicho, região e qualidade dos anúncios</li>
+<li>Considere o <strong>LTV</strong>: um paciente que fica 6 meses vale muito mais do que o custo de aquisição</li>
+<li>Taxa de conversão de <strong>20-30%</strong> é realista para quem responde rápido</li>
+</ul>
+</div>
+</div>
+);
+}
+
+function Scripts(){
+const [copied,setCopied]=useState(null);
+const copy=k=>{
+navigator.clipboard.writeText(SCRIPTS[k].txt).then(()=>{setCopied(k);setTimeout(()=>setCopied(null),2000);});
+};
+return(
+<div className="fade">
+<div style={{fontWeight:800,fontSize:20,marginBottom:4}}>💬 Scripts de Conversão</div>
+<div style={{color:'#64748b',fontSize:14,marginBottom:20}}>Mensagens prontas para WhatsApp e DM que convertem</div>
+<div style={{background:'linear-gradient(135deg,#f0fdf4,#dcfce7)',border:'1px solid #86efac',borderRadius:12,padding:16,marginBottom:20,fontSize:13,color:'#15803d'}}>
+💡 <strong>Dica de ouro:</strong> Responda novos leads em até <strong>2 horas</strong>. A chance de conversão cai 80% após 24h sem resposta.
+</div>
+{Object.entries(SCRIPTS).map(([k,s])=>(
+<div key={k} className="card" style={{padding:20,marginBottom:12}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+<div>
+<div style={{fontWeight:700,fontSize:15}}>{s.icon} {s.title}</div>
+<div style={{fontSize:12,color:'#94a3b8',marginTop:2}}>{s.desc}</div>
+</div>
+<button className="btn btn-ghost" style={{padding:'6px 14px',fontSize:13,flexShrink:0}} onClick={()=>copy(k)}>
+{copied===k?'✅ Copiado!':'📋 Copiar'}
+</button>
+</div>
+<div style={{background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:10,padding:16,fontSize:13,lineHeight:1.9,color:'#1e293b',whiteSpace:'pre-line'}}>{s.txt}</div>
+</div>
+))}
+<div className="card" style={{padding:20,marginTop:4}}>
+<div style={{fontWeight:700,marginBottom:12}}>📌 Boas práticas de atendimento no WhatsApp</div>
+<ul style={{fontSize:13,color:'#475569',paddingLeft:20,lineHeight:2.2}}>
+<li>Configure mensagem automática de ausência no WhatsApp Business</li>
+<li>Nunca discuta diagnósticos ou dê orientações clínicas via chat</li>
+<li>Encaminhe sempre para uma sessão de avaliação presencial ou online</li>
+<li>Use o nome da pessoa — mensagens personalizadas convertem 40% mais</li>
+<li>Mantenha tom profissional mas acolhedor — você está sendo avaliada nesse contato</li>
+</ul>
+</div>
+</div>
+);
+}
+
+function App(){
+const [tab,setTab]=useState('dashboard');
+const pages={dashboard:<Dashboard/>,meta:<MetaAds/>,google:<GoogleAds/>,copies:<CopiesGenerator/>,budget:<BudgetPlanner/>,calendar:<ContentCalendar/>,persona:<Persona/>,roi:<ROICalc/>,scripts:<Scripts/>};
+return(
+<div style={{display:'flex',minHeight:'100vh'}}>
+<Sidebar active={tab} set={setTab}/>
+<main style={{flex:1,marginLeft:240,padding:'32px 28px',maxWidth:860,paddingBottom:80}}>
+{pages[tab]}
+</main>
+<MobileNav active={tab} set={setTab}/>
+</div>
+);
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
